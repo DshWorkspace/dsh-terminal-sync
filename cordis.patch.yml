@@ -1,0 +1,7 @@
+- id: ui-sidebar-terminal
+  disabled: true
+- insert:
+    - id: ui-sidebar-terminal-sync
+      name: ./dist/bridge/lib/index.js
+    - id: dsh-terminal-sync
+      name: dsh-terminal-sync

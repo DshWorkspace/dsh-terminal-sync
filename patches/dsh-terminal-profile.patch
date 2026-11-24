@@ -1,0 +1,122 @@
+diff --git a/packages/client/ui-sidebar-terminal/README.md b/packages/client/ui-sidebar-terminal/README.md
+index b40e41e62e8..72671b00d41 100644
+--- a/packages/client/ui-sidebar-terminal/README.md
++++ b/packages/client/ui-sidebar-terminal/README.md
+@@ -41,6 +41,8 @@ Terminals an Agent opens appear by themselves. While a Session's header is displ
+ 
+ The terminal background, default text, cursor, and selection follow the DSH theme, including system preference and theme-token overrides. Theme changes preserve the running shell, output, and application OSC color overrides. Reset commands restore colors to the current DSH defaults. The screen uses the Settings terminal font size and places the Settings terminal font ahead of its built-in monospace stack; changing either keeps the shell and output, and a visible writable screen refits the Host grid to the new cell size. xterm adjusts text toward 4.5:1 contrast; the cursor keeps at least 3:1 contrast against its cell background, including Vim colorschemes.
+ 
++Theme providers can set `--dsh-terminal-profile-font`, `--dsh-terminal-profile-foreground`, `--dsh-terminal-profile-background`, and `--dsh-terminal-profile-ansi-0` through `--dsh-terminal-profile-ansi-15` to override the terminal appearance. OSC color resets restore the active profile defaults.
++
+ <a id="understand-the-implementation"></a>
+ ## Understand the implementation
+ 
+diff --git a/packages/client/ui-sidebar-terminal/README.zh.md b/packages/client/ui-sidebar-terminal/README.zh.md
+index 7cfd5818cf0..84d6e77b1fb 100644
+--- a/packages/client/ui-sidebar-terminal/README.zh.md
++++ b/packages/client/ui-sidebar-terminal/README.zh.md
+@@ -41,6 +41,8 @@ Agent 打开的终端会自动出现。Session 的标题栏显示期间，provid
+ 
+ 终端背景、默认文字、光标和选区跟随 DSH 主题，包括系统偏好和主题令牌覆盖。切换主题会保留运行中的 shell、输出和应用通过 OSC 设置的颜色。颜色重置命令恢复到当前 DSH 默认值。屏幕使用设置中的终端字号，并把设置中的终端字体排在内置等宽字体栈之前；修改任一项都会保留 shell 与输出，可见且可写的屏幕会按新的单元格尺寸重新适配 Host 网格。xterm 将文字对比度调整到 4.5:1；光标与所在单元格背景保持至少 3:1 的对比度，包括 Vim 配色方案。
+ 
++主题提供方可以用 `--dsh-terminal-profile-font`、`--dsh-terminal-profile-foreground`、`--dsh-terminal-profile-background` 和 `--dsh-terminal-profile-ansi-0` 至 `--dsh-terminal-profile-ansi-15` 覆盖终端外观。OSC 颜色重置恢复当前覆盖层提供的默认颜色。
++
+ <a id="understand-the-implementation"></a>
+ ## 了解实现
+ 
+diff --git a/packages/client/ui-sidebar-terminal/src/client/terminal-theme.ts b/packages/client/ui-sidebar-terminal/src/client/terminal-theme.ts
+index bf8d38eea6f..786a42151b7 100644
+--- a/packages/client/ui-sidebar-terminal/src/client/terminal-theme.ts
++++ b/packages/client/ui-sidebar-terminal/src/client/terminal-theme.ts
+@@ -53,13 +53,19 @@ export class TerminalTheme implements IDisposable {
+    * Apply changed DSH colors without replacing application-defined palette entries.
+    * @param background - resolved opaque DSH background.
+    * @param foreground - resolved DSH text color.
++   * @param ansi - optional set of default colors in ANSI index order.
+    */
+-  update(background: string, foreground: string): void {
+-    if (this.defaults.background === background && this.defaults.foreground === foreground) return
++  update(background: string, foreground: string, ansi: readonly (string | undefined)[] = []): void {
++    if (this.defaults.background === background && this.defaults.foreground === foreground
++      && ansiKeys.every((key, index) => this.defaults[key] === ansi[index])) return
+     this.defaults = {
+       background, foreground, cursor: foreground, cursorAccent: background,
+       selectionBackground: foreground, selectionForeground: background, selectionInactiveBackground: foreground,
+     }
++    for (const [index, key] of ansiKeys.entries()) {
++      const color = ansi[index]
++      if (color !== undefined) this.defaults[key] = color
++    }
+     this.apply()
+   }
+ 
+diff --git a/packages/client/ui-sidebar-terminal/src/client/terminal.module.css b/packages/client/ui-sidebar-terminal/src/client/terminal.module.css
+index 0ef808e46d1..b2a9e8b7008 100644
+--- a/packages/client/ui-sidebar-terminal/src/client/terminal.module.css
++++ b/packages/client/ui-sidebar-terminal/src/client/terminal.module.css
+@@ -1,7 +1,7 @@
+-.root { display: flex; flex: 1; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 0; padding-top: 8px; color: var(--dsw-alias-label-primary); font-size: 13px; }
+-.screen { flex: 1; min-height: 0; min-width: 0; overflow: hidden; padding: 8px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); }
++.root { display: flex; flex: 1; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 0; padding-top: 8px; color: var(--dsw-alias-label-primary); background: var(--dsh-terminal-profile-background, transparent); font-size: 13px; }
++.screen { flex: 1; min-height: 0; min-width: 0; overflow: hidden; padding: 8px; color: var(--dsh-terminal-profile-foreground, var(--dsw-alias-label-primary)); background: var(--dsh-terminal-profile-background, var(--dsw-alias-bg-base)); }
+ .screen :global(.xterm) { height: 100%; }
+-.screen :global(.xterm-viewport) { background: var(--dsw-alias-bg-base); }
++.screen :global(.xterm-viewport) { background: var(--dsh-terminal-profile-background, var(--dsw-alias-bg-base)); }
+ .status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 5px 12px; background: var(--dsw-alias-bg-l2); }
+ .error { margin: 0; padding: 10px 12px; overflow-wrap: anywhere; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-l2); }
+ .empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 0; padding: 24px; overflow: auto; text-align: center; }
+diff --git a/packages/client/ui-sidebar-terminal/src/client/terminal.tsx b/packages/client/ui-sidebar-terminal/src/client/terminal.tsx
+index 5edefb35fdc..35d29742d10 100644
+--- a/packages/client/ui-sidebar-terminal/src/client/terminal.tsx
++++ b/packages/client/ui-sidebar-terminal/src/client/terminal.tsx
+@@ -92,7 +92,8 @@ function TerminalScreen({ state, model, visible, label, theme }: {
+   const fit = useRef<FitAddon>()
+   const colors = useRef<TerminalTheme>()
+   const lastRevision = useRef(0)
+-  const fontFamily = terminalFontFamily(theme.fontFamilies.terminal)
++  const terminalTokens = theme.active.tokens
++  const fontFamily = terminalFontFamily([terminalTokens['--dsh-terminal-profile-font'], theme.fontFamilies.terminal].filter(Boolean).join(', '))
+   const fontSize = theme.fontSizes.terminal
+   const current = useRef({ state, visible, fontFamily, fontSize })
+   current.current = { state, visible, fontFamily, fontSize }
+@@ -139,7 +140,8 @@ function TerminalScreen({ state, model, visible, label, theme }: {
+ 
+   useLayoutEffect(() => {
+     const style = getComputedStyle(element.current!)
+-    colors.current!.update(style.backgroundColor, style.color)
++    const ansi = Array.from({ length: 16 }, (_, index) => terminalTokens[`--dsh-terminal-profile-ansi-${index}`])
++    colors.current!.update(style.backgroundColor, style.color, ansi)
+   }, [theme, model])
+ 
+   useLayoutEffect(() => {
+diff --git a/packages/client/ui-sidebar-terminal/tests/terminal-theme.client.spec.ts b/packages/client/ui-sidebar-terminal/tests/terminal-theme.client.spec.ts
+index 8eb13951393..6c620d2a8cb 100644
+--- a/packages/client/ui-sidebar-terminal/tests/terminal-theme.client.spec.ts
++++ b/packages/client/ui-sidebar-terminal/tests/terminal-theme.client.spec.ts
+@@ -56,6 +56,26 @@ it('restores selected entries, all indexed colors and special colors to the curr
+   expect(h.options.theme).toMatchObject({ background: '#151517', foreground: '#f9fafb', cursor: '#f9fafb' })
+ })
+ 
++it('uses the synchronized palette as defaults across live updates, OSC resets and removal', () => {
++  const h = harness()
++  const ansi = Array.from({ length: 16 }, (_, index) => `#1234${index.toString(16).padStart(2, '0')}`)
++  h.theme.update('#353945', '#d3d7cf', ansi)
++  expect(h.options.theme).toMatchObject({
++    black: ansi[0], red: ansi[1], green: ansi[2], yellow: ansi[3],
++    blue: ansi[4], magenta: ansi[5], cyan: ansi[6], white: ansi[7],
++    brightBlack: ansi[8], brightRed: ansi[9], brightGreen: ansi[10], brightYellow: ansi[11],
++    brightBlue: ansi[12], brightMagenta: ansi[13], brightCyan: ansi[14], brightWhite: ansi[15],
++  })
++  h.send(4, '1;#abcdef')
++  const next = ansi.with(1, '#cc0000')
++  h.theme.update('#353945', '#d3d7cf', next)
++  expect(h.options.theme?.red).toBe('#abcdef')
++  h.send(104, '1')
++  expect(h.options.theme?.red).toBe('#cc0000')
++  h.theme.update('#353945', '#d3d7cf')
++  expect(h.options.theme).not.toHaveProperty('red')
++})
++
+ it.each([
+   ['#f00', '#f00000'], ['#123456', '#123456'], ['#123456789', '#124578'], ['#123456789abc', '#12569a'],
+   ['rgb:f/0/0', '#ff0000'], ['RGB:FF/00/00', '#ff0000'], ['rgb:abc/def/123', '#abde12'],

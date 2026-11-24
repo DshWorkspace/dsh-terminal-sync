@@ -1,0 +1,35 @@
+{
+  "name": "dsh-terminal-sync",
+  "version": "0.1.0",
+  "description": "自动同步 Windows Terminal 的字体和配色到 DeepSeek Harness Web 侧栏终端",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "exports": {
+    ".": "./src/host.js",
+    "./client": "./dist/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": ["src/host.js", "src/windows-terminal.js", "src/windows-terminal-schemes.json", "src/protocol.js", "dist/", "cordis.patch.yml", "LICENSE-WINDOWS-TERMINAL", "manual/"],
+  "keywords": ["dsh-plugin", "deepseek-harness", "terminal", "wsl"],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml", "platforms": ["wsl", "win32"] },
+    "client": { "platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-theme"] }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:bridge": "node scripts/build-bridge.mjs",
+    "prepack": "npm run build && npm run build:bridge",
+    "test": "node --test test/*.test.js",
+    "test:web": "node test/web.mjs",
+    "package:plugin": "node scripts/package.mjs"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
+    "jsonc-parser": "3.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.0",
+    "playwright-core": "1.64.1"
+  }
+}
