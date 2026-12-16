@@ -6,6 +6,8 @@
 
 ## 查找和读取配置
 
+宿主模块 `dsh-terminal-sync/windows-terminal` 提供 `createWindowsTerminalSettingsReader()`。调用返回的读取器取得一次文件快照，`settings` 供宿主解析动作，`appearance(profile)` 在同一份快照中按名称或 GUID 读取外观。原始设置不发给浏览器。侧栏的单 profile 读取器复用此入口。
+
 - WSL 宿主调用 Windows 进程读取 `%LOCALAPPDATA%`，用 `wslpath` 转为挂载盘路径，再按 Windows Terminal 的标准位置查找 `settings.json`。3080 的 systemd 服务环境已验证能完成这一步。
 - 优先采用用户显式指定的 profile。自动模式按 `defaultProfile` 的 GUID 或名称找到默认 profile，若它是 WSL profile 就采用它，否则查找唯一可识别的 WSL profile。候选有多个时提示选择。确定来源后解析 `profiles.defaults`、profile 和引用的配色方案。
 - 启动时读取配置，在文件保存后重新解析。读取失败时保留上次有效配置，首次读取失败时使用 DSH 自带设置。

@@ -6,6 +6,7 @@
   "engines": { "node": ">=22" },
   "exports": {
     ".": "./src/host.js",
+    "./windows-terminal": "./src/windows-terminal.js",
     "./client": "./dist/client.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { test } from 'node:test'
-import { parseWindowsTerminal } from '../src/windows-terminal.js'
+import { createWindowsTerminalSettingsReader, parseWindowsTerminal } from 'dsh-terminal-sync/windows-terminal'
 
 const tango = {
   name: 'Tango fixture', foreground: '#D3D7CF', background: '#353945',
@@ -12,6 +14,20 @@ const tango = {
 const arch = { guid: '{arch}', name: 'ArchWSL', source: 'Windows.Terminal.Wsl' }
 const ubuntu = { guid: '{ubuntu}', name: 'Ubuntu', source: 'Microsoft.WSL' }
 const powershell = { guid: '{ps}', name: 'PowerShell' }
+
+test('同一次读取可解析多个 profile，文件替换后旧快照仍保留原配色', async t => {
+  await mkdir('.runtime', { recursive: true })
+  const directory = await mkdtemp('.runtime/settings-')
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const file = join(directory, 'settings.json')
+  const read = createWindowsTerminalSettingsReader()
+  await writeFile(file, settings([arch, { ...powershell, background: '#456' }], arch.guid))
+  const source = await read(file)
+  await writeFile(file, settings([arch, { ...powershell, background: '#123' }], arch.guid))
+  assert.equal((await source.appearance(source.settings.defaultProfile)).profile, arch.name)
+  assert.equal((await source.appearance(powershell.guid)).background, '#445566')
+  assert.equal((await (await read(file)).appearance(powershell.name)).background, '#112233')
+})
 const settings = (list, defaultProfile, defaults = {}) => JSON.stringify({
   defaultProfile,
   profiles: { defaults: { font: { face: 'DejaVu Sans Mono for Powerline' }, colorScheme: tango.name, ...defaults }, list },

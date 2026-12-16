@@ -44,10 +44,14 @@ function color(value, key) {
   throw new Error(`配色中 ${key} 的值不可用`)
 }
 
-function readProfile(text, requested) {
+function parseSettings(text) {
   const errors = []
   const settings = jsonc.parse(text.replace(/^\uFEFF/u, ''), errors, { allowTrailingComma: true })
   if (errors.length || !settings || typeof settings !== 'object') throw new Error('Windows Terminal settings.json 无法解析')
+  return settings
+}
+
+function readProfile(settings, requested) {
   const list = Array.isArray(settings.profiles) ? settings.profiles : settings.profiles?.list
   const profile = selectProfile((list ?? []).filter(item => item && typeof item === 'object'), settings.defaultProfile, requested)
   return { settings, profile, defaults: settings.profiles?.defaults ?? {} }
@@ -78,7 +82,7 @@ function profileAppearance({ settings, profile, defaults }, systemMode = 'dark')
 
 /** 将指定或自动选中的 Windows Terminal profile 解析为 xterm 使用的颜色顺序。 */
 export function parseWindowsTerminal(text, requested = '', systemMode = 'dark') {
-  return profileAppearance(readProfile(text, requested), systemMode)
+  return profileAppearance(readProfile(parseSettings(text), requested), systemMode)
 }
 
 async function findSettings() {
@@ -111,14 +115,27 @@ async function windowsMode() {
   }
 }
 
-/** 优先读取显式配置，自动模式缓存已发现的位置，文件替换后仍从该路径重读。 */
-export function createWindowsTerminalReader() {
+/** 供宿主端多个终端共享一次配置读取。原始设置留在宿主，只将选定的外观发送到浏览器。 */
+export function createWindowsTerminalSettingsReader() {
   let detected
-  return async (settingsPath, profile) => {
+  return async settingsPath => {
     const filename = settingsPath || (detected ??= await findSettings())
     if (!filename) throw new Error('未找到 Windows Terminal settings.json')
-    const source = readProfile(await readFile(filename, 'utf8'), profile)
-    const requiresSystemMode = [source.profile.colorScheme, source.defaults.colorScheme].some(scheme => scheme && typeof scheme === 'object')
-    return profileAppearance(source, requiresSystemMode ? await windowsMode() : undefined)
+    const settings = parseSettings(await readFile(filename, 'utf8'))
+    let mode
+    return {
+      settings,
+      async appearance(profile) {
+        const source = readProfile(settings, profile)
+        const requiresSystemMode = [source.profile.colorScheme, source.defaults.colorScheme].some(scheme => scheme && typeof scheme === 'object')
+        return profileAppearance(source, requiresSystemMode ? await (mode ??= windowsMode()) : undefined)
+      },
+    }
   }
+}
+
+/** 优先读取显式配置，自动模式缓存已发现的位置，文件替换后仍从该路径重读。 */
+export function createWindowsTerminalReader() {
+  const read = createWindowsTerminalSettingsReader()
+  return async (settingsPath, profile) => (await read(settingsPath)).appearance(profile)
 }
