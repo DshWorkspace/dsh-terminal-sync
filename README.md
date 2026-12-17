@@ -1,4 +1,4 @@
-# dsh-terminal-sync
+# <img src="assets/terminal-sync-icon.svg" width="30" height="30" alt=""> dsh-terminal-sync
 
 把 Windows Terminal 的字体、前景、背景和 16 色 ANSI 调色板自动同步到 DeepSeek Harness 的 Web 侧栏终端。默认读取 Windows Terminal 的 WSL profile，保存源配置后会自动更新。
 

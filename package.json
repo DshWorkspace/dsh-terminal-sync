@@ -1,6 +1,7 @@
 {
   "name": "dsh-terminal-sync",
   "version": "0.1.2",
+  "icon": "./assets/terminal-sync-icon.svg",
   "description": "自动同步 Windows Terminal 的字体和配色到 DeepSeek Harness Web 侧栏终端",
   "type": "module",
   "engines": { "node": ">=22" },
@@ -11,7 +12,7 @@
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
   },
-  "files": ["src/host.js", "src/windows-terminal.js", "src/windows-terminal-schemes.json", "src/protocol.js", "dist/", "cordis.patch.yml", "LICENSE-WINDOWS-TERMINAL", "manual/"],
+  "files": ["assets/terminal-sync-icon.svg", "src/host.js", "src/windows-terminal.js", "src/windows-terminal-schemes.json", "src/protocol.js", "dist/", "cordis.patch.yml", "LICENSE-WINDOWS-TERMINAL", "manual/"],
   "keywords": ["dsh-plugin", "deepseek-harness", "terminal", "wsl"],
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml", "platforms": ["wsl", "win32"] },
