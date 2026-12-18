@@ -1,6 +1,6 @@
 {
   "name": "dsh-terminal-sync",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "icon": "./assets/terminal-sync-icon.svg",
   "description": "自动同步 Windows Terminal 的字体和配色到 DeepSeek Harness Web 侧栏终端",
   "type": "module",
