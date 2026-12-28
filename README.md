@@ -2,7 +2,7 @@
 
 把 Windows Terminal 的字体、前景、背景和 16 色 ANSI 调色板自动同步到 DeepSeek Harness 的 Web 侧栏终端。默认读取 Windows Terminal 的 WSL profile，保存源配置后会自动更新。
 
-首版面向 Windows Terminal 与 WSL，兼容的 DSH 版本为 **0.2.3-alpha.2**。浏览器使用本机已安装的字体。
+面向 Windows Terminal 与 WSL，支持 DSH **0.3.x** 和 **0.4.x**。同一安装包已在 **0.3.0-rc.2** 和 **0.4.0-rc.1** 上验证。浏览器使用本机已安装的字体。
 
 [安装指南](manual/安装指南.md)
 

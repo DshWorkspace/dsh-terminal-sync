@@ -7,11 +7,12 @@ import { build as buildHost } from 'esbuild'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const runtime = join(root, '.runtime')
-const upstream = join(runtime, 'upstream')
-const tag = 'dsh-v0.2.3-alpha.2'
+const tag = 'dsh-v0.4.0-rc.1'
+// 源码和上次应用的补丁按上游标签配对，切换基线时不改动已有检出。
+const upstream = join(runtime, tag)
 const url = 'https://github.com/deepseek-ai/deepseek-harness.git'
 const patch = join(root, 'patches/dsh-terminal-profile.patch')
-const appliedPatch = join(runtime, 'applied-bridge.patch')
+const appliedPatch = join(runtime, tag + '.patch')
 const destination = join(root, 'dist/bridge')
 const io = { stdio: 'inherit' }
 
@@ -36,9 +37,10 @@ try {
   require.resolve('tsdown')
 } catch {
   const npm = process.env.npm_execpath
+  // DSH 客户端依赖由宿主提供，构建只需根工具链和终端包自身的依赖。
   const args = [
     'exec', '--yes', '--package', 'pnpm@11.28.5', '--', 'pnpm',
-    '--filter', '@deepseek-ai/dsh-root', '--filter', '@deepseek-ai/dsh-client-ui-sidebar-terminal...',
+    '--filter', '@deepseek-ai/dsh-root', '--filter', '@deepseek-ai/dsh-client-ui-sidebar-terminal',
     'install', '--frozen-lockfile', '--ignore-scripts', '--store-dir', join(runtime, 'pnpm-store'),
   ]
   execFileSync(npm ? process.execPath : 'npm', npm ? [npm, ...args] : args, {

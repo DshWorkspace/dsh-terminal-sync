@@ -1,10 +1,10 @@
 diff --git a/packages/client/ui-sidebar-terminal/README.md b/packages/client/ui-sidebar-terminal/README.md
-index b40e41e62e8..72671b00d41 100644
+index 0fcf285db78..ff1966c5f70 100644
 --- a/packages/client/ui-sidebar-terminal/README.md
 +++ b/packages/client/ui-sidebar-terminal/README.md
 @@ -41,6 +41,8 @@ Terminals an Agent opens appear by themselves. While a Session's header is displ
  
- The terminal background, default text, cursor, and selection follow the DSH theme, including system preference and theme-token overrides. Theme changes preserve the running shell, output, and application OSC color overrides. Reset commands restore colors to the current DSH defaults. The screen uses the Settings terminal font size and places the Settings terminal font ahead of its built-in monospace stack; changing either keeps the shell and output, and a visible writable screen refits the Host grid to the new cell size. xterm adjusts text toward 4.5:1 contrast; the cursor keeps at least 3:1 contrast against its cell background, including Vim colorschemes.
+ The terminal background, default text, cursor, and selection follow the DSH theme, including system preference and theme-token overrides. Theme changes preserve the running shell, output, and application OSC color overrides. Reset commands restore colors to the current DSH defaults. The screen uses the Settings terminal font size and places the Settings terminal font ahead of its built-in monospace stack; changing either keeps the shell and output, and a visible writable screen refits the Host grid to the new cell size. xterm adjusts text toward 4.5:1 contrast; the cursor keeps at least 3:1 contrast against its cell background, including Vim colorschemes. On Linux desktop, Edit → Select All selects the focused terminal’s contents without sending Ctrl+A to the shell.
  
 +Theme providers can set `--dsh-terminal-profile-font`, `--dsh-terminal-profile-foreground`, `--dsh-terminal-profile-background`, and `--dsh-terminal-profile-ansi-0` through `--dsh-terminal-profile-ansi-15` to override the terminal appearance. OSC color resets restore the active profile defaults.
 +
@@ -12,12 +12,12 @@ index b40e41e62e8..72671b00d41 100644
  ## Understand the implementation
  
 diff --git a/packages/client/ui-sidebar-terminal/README.zh.md b/packages/client/ui-sidebar-terminal/README.zh.md
-index 7cfd5818cf0..84d6e77b1fb 100644
+index 06d2b176688..cbb007f2bb9 100644
 --- a/packages/client/ui-sidebar-terminal/README.zh.md
 +++ b/packages/client/ui-sidebar-terminal/README.zh.md
 @@ -41,6 +41,8 @@ Agent 打开的终端会自动出现。Session 的标题栏显示期间，provid
  
- 终端背景、默认文字、光标和选区跟随 DSH 主题，包括系统偏好和主题令牌覆盖。切换主题会保留运行中的 shell、输出和应用通过 OSC 设置的颜色。颜色重置命令恢复到当前 DSH 默认值。屏幕使用设置中的终端字号，并把设置中的终端字体排在内置等宽字体栈之前；修改任一项都会保留 shell 与输出，可见且可写的屏幕会按新的单元格尺寸重新适配 Host 网格。xterm 将文字对比度调整到 4.5:1；光标与所在单元格背景保持至少 3:1 的对比度，包括 Vim 配色方案。
+ 终端背景、默认文字、光标和选区跟随 DSH 主题，包括系统偏好和主题令牌覆盖。切换主题会保留运行中的 shell、输出和应用通过 OSC 设置的颜色。颜色重置命令恢复到当前 DSH 默认值。屏幕使用设置中的终端字号，并把设置中的终端字体排在内置等宽字体栈之前；修改任一项都会保留 shell 与输出，可见且可写的屏幕会按新的单元格尺寸重新适配 Host 网格。xterm 将文字对比度调整到 4.5:1；光标与所在单元格背景保持至少 3:1 的对比度，包括 Vim 配色方案。Linux 桌面端的“编辑 → 全选”直接选择聚焦终端的内容，不向 shell 发送 Ctrl+A。
  
 +主题提供方可以用 `--dsh-terminal-profile-font`、`--dsh-terminal-profile-foreground`、`--dsh-terminal-profile-background` 和 `--dsh-terminal-profile-ansi-0` 至 `--dsh-terminal-profile-ansi-15` 覆盖终端外观。OSC 颜色重置恢复当前覆盖层提供的默认颜色。
 +
@@ -51,27 +51,27 @@ index bf8d38eea6f..786a42151b7 100644
    }
  
 diff --git a/packages/client/ui-sidebar-terminal/src/client/terminal.module.css b/packages/client/ui-sidebar-terminal/src/client/terminal.module.css
-index 0ef808e46d1..b2a9e8b7008 100644
+index 69c6d030358..7bcb4f97b51 100644
 --- a/packages/client/ui-sidebar-terminal/src/client/terminal.module.css
 +++ b/packages/client/ui-sidebar-terminal/src/client/terminal.module.css
 @@ -1,7 +1,7 @@
 -.root { display: flex; flex: 1; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 0; padding-top: 8px; color: var(--dsw-alias-label-primary); font-size: 13px; }
--.screen { flex: 1; min-height: 0; min-width: 0; overflow: hidden; padding: 8px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); }
+-.screen { flex: 1; min-height: 0; min-width: 0; overflow: hidden; padding: 8px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); isolation: isolate; }
 +.root { display: flex; flex: 1; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 0; padding-top: 8px; color: var(--dsw-alias-label-primary); background: var(--dsh-terminal-profile-background, transparent); font-size: 13px; }
-+.screen { flex: 1; min-height: 0; min-width: 0; overflow: hidden; padding: 8px; color: var(--dsh-terminal-profile-foreground, var(--dsw-alias-label-primary)); background: var(--dsh-terminal-profile-background, var(--dsw-alias-bg-base)); }
++.screen { flex: 1; min-height: 0; min-width: 0; overflow: hidden; padding: 8px; color: var(--dsh-terminal-profile-foreground, var(--dsw-alias-label-primary)); background: var(--dsh-terminal-profile-background, var(--dsw-alias-bg-base)); isolation: isolate; }
  .screen :global(.xterm) { height: 100%; }
 -.screen :global(.xterm-viewport) { background: var(--dsw-alias-bg-base); }
 +.screen :global(.xterm-viewport) { background: var(--dsh-terminal-profile-background, var(--dsw-alias-bg-base)); }
  .status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 5px 12px; background: var(--dsw-alias-bg-l2); }
- .error { margin: 0; padding: 10px 12px; overflow-wrap: anywhere; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-l2); }
- .empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 0; padding: 24px; overflow: auto; text-align: center; }
+ /* A zero-height anchor on the screen's top edge: the hand-back action floats over the output, so showing it never
+    resizes the terminal. The screen isolates the emulator's own layers below it. */
 diff --git a/packages/client/ui-sidebar-terminal/src/client/terminal.tsx b/packages/client/ui-sidebar-terminal/src/client/terminal.tsx
-index 5edefb35fdc..35d29742d10 100644
+index b7bef95d000..a9b59604f56 100644
 --- a/packages/client/ui-sidebar-terminal/src/client/terminal.tsx
 +++ b/packages/client/ui-sidebar-terminal/src/client/terminal.tsx
-@@ -92,7 +92,8 @@ function TerminalScreen({ state, model, visible, label, theme }: {
-   const fit = useRef<FitAddon>()
-   const colors = useRef<TerminalTheme>()
+@@ -105,7 +105,8 @@ function TerminalScreen({ state, model, visible, label, theme }: {
+   const fit = useRef<FitAddon>(undefined)
+   const colors = useRef<TerminalTheme>(undefined)
    const lastRevision = useRef(0)
 -  const fontFamily = terminalFontFamily(theme.fontFamilies.terminal)
 +  const terminalTokens = theme.active.tokens
@@ -79,7 +79,7 @@ index 5edefb35fdc..35d29742d10 100644
    const fontSize = theme.fontSizes.terminal
    const current = useRef({ state, visible, fontFamily, fontSize })
    current.current = { state, visible, fontFamily, fontSize }
-@@ -139,7 +140,8 @@ function TerminalScreen({ state, model, visible, label, theme }: {
+@@ -159,7 +160,8 @@ function TerminalScreen({ state, model, visible, label, theme }: {
  
    useLayoutEffect(() => {
      const style = getComputedStyle(element.current!)

@@ -19,9 +19,13 @@
 
 插件更新外观时，已打开的终端直接应用新值，新建和重连的终端从同一配置初始化。应用发出的 OSC 临时改色沿用 DSH 现有处理，颜色重置回到当前同步的默认值。停用插件时移除覆盖，恢复 DSH 中保存的字体和默认配色。
 
-3080 当前的 DSH `0.2.3-alpha.2` 支持设置终端字体和应用的 OSC 改色。安装包通过 Web profile 搭载含配色入口的原生终端模块，模块由相同版本的 DSH 源码构建。安装流程先在独立 DSH_HOME 和独立端口验收。
+安装包通过 Web profile 替换侧栏终端模块。桥接基于 DSH `0.4.0-rc.1` 原生终端构建，沿用宿主提供的主题订阅和终端控制器，保留上游的输入法提交处理和全选事件。配色补丁只修改外观，`terminal-theme.ts` 部分可单独应用，供全局终端复用。
 
 ## 验收
+
+同一安装包分别在 DSH `0.3.0-rc.2` 和 `0.4.0-rc.1` 使用独立 DSH_HOME、Web profile 和端口验收。Web 测试默认使用隔离的 Windows Terminal 配置，验证 shell 输入、全选和明暗切换。可用 `DSH_TEST_SETTINGS` 指定其他样例。
+
+### 初版实机验收
 
 - 在 3080 的宿主环境自动识别 `ArchWSL`，读取 `DejaVu Sans Mono for Powerline` 和 `Tango Dark (modified)`。
 - Windows 浏览器实际用同步的字体渲染 Powerline 分隔符。终端字符区和留白使用 `#353945`，默认文字色为 `#D3D7CF`。
