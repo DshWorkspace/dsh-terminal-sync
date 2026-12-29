@@ -1,6 +1,6 @@
 import { colorPattern, route, tokenPrefix } from './protocol.js'
 
-export const inject = ['theme']
+export const inject = ['theme', 'slots']
 const source = 'dsh-terminal-sync'
 const refreshMs = 3000
 
@@ -18,12 +18,31 @@ export function terminalTokens(profile) {
   return Object.fromEntries(values.map(([name, value]) => [tokenPrefix + name, { light: value, dark: value }]))
 }
 
+/** 用 keyed slot 的优先级覆盖原生正文，沿用原插件的终端视图和翻译。
+ * 原生插件可独立重载，替换条目也要跟着释放，不能持有旧控制器。 */
+export function installTerminalBody(slots, component) {
+  const name = 'sidebar.right.pane.tab'
+  const key = '@deepseek-ai/dsh-client-ui-sidebar-terminal'
+  let current, remove
+  function sync() {
+    const native = slots.entries(name).find(entry => entry.options.key === key && (entry.options.priority ?? 0) === 0)
+    if (current === native) return
+    current = native
+    remove?.()
+    remove = native && slots.register({ name, key, priority: -1, locale: native.locale, inject: native.inject }, component)
+  }
+  const unsubscribe = slots.subscribe(name, sync)
+  sync()
+  return () => { unsubscribe(); remove?.() }
+}
+
 /** 以同源认证请求定期读取快照，停用时撤回主题覆盖并停止刷新。 */
 export function apply(ctx) {
   ctx.effect(() => {
     const controller = new AbortController()
     let snapshot
     let dispose
+    let restore
     let timer
     const refresh = async () => {
       try {
@@ -33,8 +52,17 @@ export function apply(ctx) {
         const tokens = terminalTokens(profile)
         const next = JSON.stringify(tokens)
         if (controller.signal.aborted || next === snapshot) return
-        if (tokens) dispose = ctx.theme.overrideTokens(source, tokens)
-        else {
+        if (tokens) {
+          // 只有可用的外观才需要加载 xterm 正文；配色变化无需重挂视图。
+          if (!restore) {
+            const { TerminalBody } = await import('terminal-body')
+            if (controller.signal.aborted) return
+            restore = installTerminalBody(ctx.slots, TerminalBody)
+          }
+          dispose = ctx.theme.overrideTokens(source, tokens)
+        } else {
+          restore?.()
+          restore = undefined
           dispose?.()
           dispose = undefined
         }
@@ -49,6 +77,7 @@ export function apply(ctx) {
     return () => {
       controller.abort()
       clearTimeout(timer)
+      restore?.()
       dispose?.()
     }
   }, 'terminal-sync: appearance')

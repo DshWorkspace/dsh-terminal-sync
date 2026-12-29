@@ -12,16 +12,30 @@
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
   },
-  "files": ["assets/terminal-sync-icon.svg", "src/host.js", "src/windows-terminal.js", "src/windows-terminal-schemes.json", "src/protocol.js", "dist/", "cordis.patch.yml", "LICENSE-WINDOWS-TERMINAL", "manual/"],
+  "files": [
+    "assets/terminal-sync-icon.svg",
+    "src/host.js",
+    "src/windows-terminal.js",
+    "src/windows-terminal-schemes.json",
+    "src/protocol.js",
+    "dist/client.js",
+    "dist/THIRD-PARTY-LICENSES.txt",
+    "cordis.patch.yml",
+    "LICENSE-WINDOWS-TERMINAL",
+    "manual/"
+  ],
   "keywords": ["dsh-plugin", "deepseek-harness", "terminal", "wsl"],
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml", "platforms": ["wsl", "win32"] },
-    "client": { "platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-theme"] }
+    "client": {
+      "platform": "web",
+      "inject": ["@deepseek-ai/dsh-client-ui-theme"],
+      "external": ["react", "react/jsx-runtime", "@deepseek-ai/dsh-client-ui-primitives"]
+    }
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "build:bridge": "node scripts/build-bridge.mjs",
-    "prepack": "npm run build && npm run build:bridge",
+    "prepack": "npm run build",
     "test": "node --test test/*.test.js",
     "test:web": "node test/web.mjs",
     "package:plugin": "node scripts/package.mjs"
@@ -31,6 +45,9 @@
     "jsonc-parser": "3.3.1"
   },
   "devDependencies": {
+    "@deepseek-ai/dsh-client-ui-sidebar-terminal": "0.4.0-rc.1",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
     "esbuild": "0.27.0",
     "playwright-core": "1.64.1"
   }

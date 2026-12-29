@@ -1,6 +1,11 @@
 import z from '@deepseek-ai/schemastery'
+import { assertBundlePlatform } from '@deepseek-ai/dsh-app-boot'
+import pkg from '../package.json' with { type: 'json' }
 import { createWindowsTerminalReader } from './windows-terminal.js'
 import { route } from './protocol.js'
+
+// 作为组合包的一行时，DSH 只检查外层包。模块加载前拒绝不支持的 Host，避免挂载客户端。
+assertBundlePlatform(pkg.dsh.bundle.platforms, process.platform)
 
 export const inject = ['webServer']
 

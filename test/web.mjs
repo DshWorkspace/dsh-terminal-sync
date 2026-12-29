@@ -224,11 +224,20 @@ try {
   await waitForBackground('#182638')
   assert.equal((await terminalState()).ansi[1], '#a11223')
   await updateConfig(true)
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-sidebar-terminal] .xterm').parentElement).backgroundColor === 'rgb(255, 255, 255)')
+  await page.waitForFunction(() => {
+    const screen = document.querySelector('[data-sidebar-terminal] .xterm')?.parentElement
+    return screen && getComputedStyle(screen).backgroundColor === 'rgb(255, 255, 255)'
+  })
   state = await terminalState()
   assert.equal(state.ansi[1], undefined)
   assert(!state.font.includes(fontFamily))
-  console.log('通过：认证、PTY 输入、全选、输入法提交、字体、背景、16 色实际渲染、主题切换、热更新、OSC 重置、重连和停用')
+  // 切换正文渲染组件不应关闭原生终端。重新启用时已有标签也应采用同步外观。
+  await screen.getByText('PTY-ready', { exact: true }).waitFor()
+  await updateConfig(false)
+  await waitForBackground('#182638')
+  await screen.getByText('PTY-ready', { exact: true }).waitFor()
+  assert.equal((await terminalState()).ansi[1], '#a11223')
+  console.log('通过：认证、PTY 输入、全选、输入法提交、字体、背景、16 色实际渲染、主题切换、热更新、OSC 重置、重连和重复启停')
 } catch (error) {
   console.error(logs.slice(-20).map(line => line.replace(/token=[^\s&#]+/g, 'token=[redacted]')).join('\n'))
   if (page) console.error(await page.getByRole('button').allTextContents().then(labels => labels.filter(Boolean).slice(0, 35)).catch(() => []))
